@@ -1,5 +1,7 @@
 import base64
+import binascii
 import mimetypes
+from typing import Literal
 
 from mcp.server.mcpserver import Context
 from mcp.types import TextContent, EmbeddedResource, BlobResourceContents
@@ -391,24 +393,39 @@ async def ctera_portal_read_file(
 @mcp.tool()
 @with_session_refresh
 async def ctera_portal_upload_from_content(
-    filepath: str, 
-    content: str | bytes, 
-    ctx: Context
+    filepath: str,
+    content: str,
+    ctx: Context,
+    encoding: Literal['text', 'base64'] = 'text'
 ) -> str:
     """
-    Upload content directly to the CTERA Portal as a file.
-    
+    Upload content directly to the CTERA Portal.
+
+    Use encoding='text' for plain text files. For binary files (Office
+    documents, PDFs, images, archives), base64-encode the file and pass
+    encoding='base64' so the exact bytes are uploaded.
+
     Args:
         filepath: Destination file path in CTERA Portal
-        content: Content to upload (string or bytes)
+        content: The file content, as plain text or as a base64 string
         ctx: MCP context for session management
-        
+        encoding: 'text' (default) uploads content as UTF-8 text;
+            'base64' decodes content and uploads the resulting bytes
+
     Returns:
-        Success message with uploaded file path
+        Confirmation message with the uploaded file path and size
     """
+    if encoding == 'base64':
+        try:
+            data = base64.b64decode(content, validate=True)
+        except (binascii.Error, ValueError) as e:
+            raise ValueError(f'content is not valid base64: {e}') from e
+    else:
+        data = content.encode('utf-8')
+
     user = ctx.request_context.lifespan_context.session
-    await user.files.upload('', filepath, content)
-    return f"Uploaded: {filepath}"
+    await user.files.upload('', filepath, data)
+    return f"Uploaded: {filepath} ({len(data)} bytes)"
 
 
 @mcp.tool()
