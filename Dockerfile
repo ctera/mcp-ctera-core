@@ -19,7 +19,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen
 
 # Copy source code
-COPY src/ ./src/
+COPY mcp_ctera_core/ ./mcp_ctera_core/
 
 # Set environment variables for the application
 ENV PYTHONPATH=/app/src
@@ -29,4 +29,4 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
 
 # Command to run the application
-CMD ["uv", "run", "uvicorn", "src.sse:app", "--host", "0.0.0.0", "--port", "8000"] 
+CMD ["uv", "run", "uvicorn", "mcp_ctera_core.sse:app", "--host", "0.0.0.0", "--port", "8000"] 

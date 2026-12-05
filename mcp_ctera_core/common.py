@@ -4,7 +4,7 @@ import functools
 from dataclasses import dataclass
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Callable
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from cterasdk import AsyncGlobalAdmin, AsyncServicesPortal, settings, exceptions
 
 
@@ -75,7 +75,7 @@ class PortalContext:
 
 
 @asynccontextmanager
-async def ctera_lifespan(mcp: FastMCP) -> AsyncIterator[PortalContext]:   
+async def ctera_lifespan(mcp: MCPServer) -> AsyncIterator[PortalContext]:   
     env = Env.load()
     user = PortalContext.initialize(env)
     try:
@@ -85,7 +85,7 @@ async def ctera_lifespan(mcp: FastMCP) -> AsyncIterator[PortalContext]:
         await user.logout()
 
 
-mcp = FastMCP("ctera-core-mcp-server", lifespan=ctera_lifespan)
+mcp = MCPServer("ctera-core-mcp-server", lifespan=ctera_lifespan)
 
 
 def with_session_refresh(function: Callable) -> Callable:
