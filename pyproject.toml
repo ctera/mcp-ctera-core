@@ -1,12 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0", "pbr"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "mcp-ctera-core"
-version = "0.1.0"
-description = "An MCP Server for interacting with CTERA Portal"
-readme = "README.md"
+version = "1.0.0"  # You'll need to add the version manually or via PBR if used dynamically
+description = "AI-Powered Interface to Interact with the CTERA Portal"
+readme = { file = "README.md", content-type = "text/x-rst; charset=UTF-8" }
 requires-python = ">=3.11"
-dependencies = [
-    "cterasdk>=2.20.10",
-    "fastapi>=0.115.12",
-    "httpx>=0.28.1",
-    "mcp[cli]>=1.9.3",
+license = "Apache-2.0"
+authors = [
+    { name = "CTERA Networks Ltd.", email = "support@ctera.com" }
 ]
+dependencies = [
+    "cterasdk>=2.20.52",
+    "fastapi>=0.165.2",
+    "httpx>=0.29",
+    "mcp[cli]>=2.3.0"
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries :: Python Modules"
+]
+
+[project.urls]
+Homepage = "https://pypi.org/project/mcp-ctera-core/"
+Source = "https://github.com/ctera/mcp-ctera-core"
+Issues = "https://github.com/ctera/mcp-ctera-core/issues"
+
+[project.scripts]
+mcp-ctera-core = "mcp_ctera_core.cli:main"

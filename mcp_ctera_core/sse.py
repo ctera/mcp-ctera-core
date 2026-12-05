@@ -1,14 +1,15 @@
 from fastapi import FastAPI
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.server.sse import SseServerTransport
 from starlette.applications import Starlette
 from starlette.routing import Mount, Route
-from tools import mcp
+import uvicorn
+from .tools import mcp
 
 app = FastAPI()
 
 
-def create_sse_server(mcp: FastMCP):
+def create_sse_server(mcp: MCPServer):
     transport = SseServerTransport("/messages/")
 
     # Define handler functions
@@ -31,3 +32,7 @@ def create_sse_server(mcp: FastMCP):
 
 
 app.mount('/', create_sse_server(mcp))
+
+
+def run_server(host, port):
+    uvicorn.run("mcp_ctera_core.sse:app", host=host, port=port)

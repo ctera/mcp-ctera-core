@@ -27,13 +27,8 @@ Configuration using Standard I/O:
 {
     "mcpServers": {
       "ctera-core-mcp-stdio": {
-        "command": "uv",
-        "args": [
-          "--directory",
-          "/path/to/mcp-ctera-core/src",
-          "run",
-          "stdio.py"
-        ],
+        "command": "mcp-ctera-core",
+        "args": ["io"],
         "env": {
           "ctera.mcp.core.settings.scope": "user",
           "ctera.mcp.core.settings.host": "your.ctera.portal.domain",

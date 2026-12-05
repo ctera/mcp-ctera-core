@@ -1,5 +1,12 @@
-from mcp.server.fastmcp import Context
-from common import mcp, with_session_refresh
+import base64
+import mimetypes
+
+from mcp.server.mcpserver import Context
+from mcp.types import TextContent, EmbeddedResource, BlobResourceContents
+from .common import mcp, with_session_refresh
+
+
+DEFAULT_READ_MAX_BYTES = 50 * 1024 * 1024  # 50 MB
 
 
 @mcp.tool()
@@ -99,16 +106,16 @@ async def ctera_portal_list_dir(
         List of dictionaries containing file/folder information
     """
     user = ctx.request_context.lifespan_context.session
-    iterator = await user.files.listdir(
+    iterator = user.files.listdir(
         path, include_deleted=include_deleted
     )
 
     return [{
         'name': f.name,
-        'last_modified': f.lastmodified,
-        'deleted': f.isDeleted,
-        'is_dir': f.isFolder,
-        'id': getattr(f, 'fileId', None)
+        'last_modified': f.last_modified,
+        'deleted': f.deleted,
+        'is_dir': f.is_dir,
+        'id': f.id
     } async for f in iterator]
 
 
@@ -334,22 +341,51 @@ async def ctera_portal_download_file(
 @mcp.tool()
 @with_session_refresh
 async def ctera_portal_read_file(
-    path: str, ctx: Context
-) -> str:
+    path: str, ctx: Context, max_bytes: int = DEFAULT_READ_MAX_BYTES
+) -> TextContent | EmbeddedResource:
     """
-    Read the contents of a text file from the CTERA Portal.
-    
+    Read the contents of a file from CTERA Portal.
+
     Args:
         path: Path to the file to read
         ctx: MCP context for session management
-        
+        max_bytes: Maximum number of bytes to read from the start of the
+            file (default 50 MB). Larger files are truncated to this size.
+
     Returns:
-        Text content of the file as a string
+         Text content for UTF-8 text files; otherwise an embedded
+         resource with the file's bytes base64-encoded
     """
+    if max_bytes <= 0:
+        raise ValueError('max_bytes must be a positive number of bytes.')
+
     user = ctx.request_context.lifespan_context.session
     handle = await user.files.handle(path)
-    text_content = await handle.text()
-    return text_content
+
+    # Read up to max_bytes
+    buffer = bytearray()
+    async for chunk in handle.a_iter_content():
+        buffer.extend(chunk[:max_bytes - len(buffer)])
+        if len(buffer) == max_bytes:
+            break
+    data = bytes(buffer)
+
+    # Text files: return as plain text.
+    try:
+        return TextContent(type="text", text=data.decode("utf-8"))
+    except UnicodeDecodeError:
+        pass
+
+    # Binary files
+    mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    return EmbeddedResource(
+        type="resource",
+        resource=BlobResourceContents(
+            uri=f"ctera://{path}",
+            mimeType=mime,
+            blob=base64.b64encode(data).decode("ascii"),
+        ),
+    )
 
 
 @mcp.tool()
@@ -438,14 +474,14 @@ async def ctera_portal_walk_tree(
         directories in the tree
     """
     user = ctx.request_context.lifespan_context.session
-    iterator = await user.files.walk(
+    iterator = user.files.walk(
         path, include_deleted=include_deleted
     )
     return [{
         'name': f.name,
-        'href': f.href,
-        'lastmodified': f.lastmodified,
-        'isFolder': f.isFolder,
-        'isDeleted': f.isDeleted,
-        'fileId': getattr(f, 'fileId', None)
+        'path': f.path,
+        'last_modified': f.last_modified,
+        'is_dir': f.is_dir,
+        'deleted': f.deleted,
+        'id': f.id
     } async for f in iterator]
