@@ -381,7 +381,7 @@ async def ctera_portal_read_file(
     return EmbeddedResource(
         type="resource",
         resource=BlobResourceContents(
-            uri=f"ctera://{path}",
+            uri=f"ctera-core://{path}",
             mimeType=mime,
             blob=base64.b64encode(data).decode("ascii"),
         ),
