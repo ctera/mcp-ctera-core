@@ -479,7 +479,7 @@ async def ctera_portal_walk_tree(
     )
     return [{
         'name': f.name,
-        'path': f.path,
+        'path': f.path.relative,
         'last_modified': f.last_modified,
         'is_dir': f.is_dir,
         'deleted': f.deleted,
