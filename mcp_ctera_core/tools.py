@@ -424,7 +424,7 @@ async def ctera_portal_upload_from_content(
         data = content.encode('utf-8')
 
     user = ctx.request_context.lifespan_context.session
-    await user.files.upload('', filepath, data)
+    await user.files.upload(filepath, data)
     return f"Uploaded: {filepath} ({len(data)} bytes)"
 
 
